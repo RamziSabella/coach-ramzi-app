@@ -42,7 +42,7 @@ const helped=()=>!!plan?.p?.f[2];
 function movementLabel(name){return helped()&&own(SUPPORTED_NAMES,name)?SUPPORTED_NAMES[name]:name}
 function exName(name){const m=exMeta(name);if(!m)return name;if(helped()&&m.sup)return L(m.sup[0],m.sup[1]);return L(m.name,m.ar||m.name)}
 function exHow(name){const m=exMeta(name);if(!m)return'';return helped()&&m.sup?L(m.sup[2],m.sup[3]):L(m.desc,m.descAr||m.desc)}
-function exPic(name){const m=exMeta(name);return m?.id?`demos/${m.id}${helped()&&m.sup?'s':''}.gif`:''}
+function exPic(name){const m=exMeta(name);return m?.id?`demos/${m.id}${helped()&&m.sup?'s':''}.webp`:''}
 
 // ── the plan ──
 const okPlan=x=>x&&x.v===1&&/^[a-z0-9]{10}$/.test(x.k)&&validISO(x.t)&&Number.isFinite(x.at)&&(!x.p||Array.isArray(x.p.d)&&Array.isArray(x.p.x)&&Array.isArray(x.p.w)&&x.p.w.length>0&&validISO(x.p.c)&&Array.isArray(x.p.g)&&Array.isArray(x.p.f)&&Array.isArray(x.p.wd))&&(!x.f||Array.isArray(x.f.f)&&Array.isArray(x.f.d)&&x.f.d.length>0&&Array.isArray(x.f.k));
@@ -216,7 +216,7 @@ function drawWork(){
   drawRest()
 }
 const nextOpen=(d,i)=>{for(let k=1;k<d.ex.length;k++){const n=(i+k)%d.ex.length;if(d.ex[n].sets.some(s=>!s.done))return n}return-1};
-const pic=n=>exPic(n)?`<button type="button" class="pic" data-a="pic" aria-label="${L('Stop or start the movement','إيقاف الحركة أو تشغيلها')}"><img src="${exPic(n)}" alt="" width="480" height="300"><canvas width="480" height="300" hidden></canvas></button>`:'';
+const pic=n=>exPic(n)?`<button type="button" class="pic" data-a="pic" aria-label="${L('Stop or start the movement','إيقاف الحركة أو تشغيلها')}"><img src="${exPic(n)}" alt="" width="540" height="540"><canvas width="540" height="540" hidden></canvas></button>`:'';
 const mobCards=l=>`<ul class="rows">${l.map(([r,d])=>{const n=refName(r);return`<li><button type="button" class="link" data-a="ex" data-v="${esc(n)}">${esc(exName(n))}</button><bdi>${esc(dose(d))}</bdi></li>`}).join('')}</ul>`;
 const num=(v,hi)=>{const t=String(v).trim().replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[,٫]/g,'.');if(t==='')return null;const n=+t;return Number.isFinite(n)&&n>=0&&n<=hi?Math.round(n*100)/100:NaN};
 function current(d){const e=d.ex[d.at],fix=d.fix!=null&&e.sets[d.fix]?.done?d.fix:null;return{e,j:fix??e.sets.findIndex(s=>!s.done),fix}}
@@ -343,7 +343,7 @@ const act={
   swap(){sheetSwap()},swapto(v){swapTo(JSON.parse(v))},more(){if(rest){rest.end+=30000;rest.all+=30}},skip(){rest=null;clearInterval(tick);$('#rest').innerHTML=''},
   end(){const d=mine('draft');if(!doneSets(d)[0])return ask(L('Stop this workout?','إيقاف هذا التمرين؟'),L('No set is done yet, so nothing will be saved.','لم تُنفّذ أي مجموعة بعد، لذلك لن يُحفظ شيء.'),L('Stop','إيقاف'),'drop');d.end=1;save('draft',d);drawWork();$('#work').scrollTo(0,0)},
   drop(){shut();ls.removeItem(`cr.${who}.draft`);rest=null;leaveWork()},unend(){const d=mine('draft');delete d.end;save('draft',d);drawWork()},finish(){finish()},
-  pic(v,b){const im=b.querySelector('img'),c=b.querySelector('canvas');if(c.hidden){try{c.getContext('2d').drawImage(im,0,0,480,300)}catch{}c.hidden=false;im.hidden=true}else{c.hidden=true;im.hidden=false}},
+  pic(v,b){const im=b.querySelector('img'),c=b.querySelector('canvas');if(c.hidden){try{c.getContext('2d').drawImage(im,0,0,540,540)}catch{}c.hidden=false;im.hidden=true}else{c.hidden=true;im.hidden=false}},
   'weigh-again'(){const t=mine('body',[]).find(x=>x[0]===todayISO());sheet(`<h1>${L('Weight today','وزن اليوم')}</h1>${weighForm(t?.[1]??'')}`);$('#sheet #kg').focus()},
   unweigh(v){save('body',mine('body',[]).filter(x=>x[0]!==v));draw(true)},check(){sheetCheck()},past(v){sheetPast(v)},unpast(v){save('log',log().filter(w=>w.id!==v));shut();draw(true)},
   send(){sheetSend()},sent(){setTimeout(()=>{markSent();shut()},600)},async share(){try{await navigator.share({text:outgoing.text});markSent();shut()}catch{}},

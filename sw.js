@@ -1,5 +1,5 @@
 // Keeps the app working without internet. The app's own files are saved at once; an exercise picture is saved when it is first seen.
-const VERSION='cr-39c79034d0a4',PICTURES='cr-pictures',CORE=["./", "app.css", "app.js", "library.js", "alfa.woff2", "archivo.woff2", "manifest.webmanifest", "icon-180.png", "icon-192.png"];
+const VERSION='cr-21664af1d32d',PICTURES='cr-pictures-2',CORE=["./", "app.css", "app.js", "library.js", "alfa.woff2", "archivo.woff2", "manifest.webmanifest", "icon-180.png", "icon-192.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('cr-')&&x!==VERSION&&x!==PICTURES).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
