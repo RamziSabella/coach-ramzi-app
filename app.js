@@ -103,7 +103,7 @@ const foodToday=()=>plan.f.d.length<7?0:(new Date().getDay()-(plan.f.b||0)+7)%7;
 function mealsOn(d){let m=plan.f.d[d]??plan.f.d[0];if(typeof m==='number')m=plan.f.d[m];
   return m.map((x,i)=>{const items=[];for(let k=0;k<x[1].length;k+=2){const name=foodAt(x[1][k]);items.push(name?foodItem(name,x[1][k+1]):{name:null,g:x[1][k+1],cal:0,prot:0,carb:0,fat:0})}
     return{i,name:word(x[0]),items,supps:Array.from({length:(x[2]?.length||0)/2},(_,k)=>[word(x[2][2*k]),word(x[2][2*k+1])])}})}
-const foodName=n=>n?L(foodLabel(n),FOOD_BY_NAME[n].ar):L('A food from your coach','طعام من مدربك');
+const foodName=n=>n?L(...(n==='Whey Protein'&&milkFree(n)?.slice(1)||[foodLabel(n),FOOD_BY_NAME[n].ar])):L('A food from your coach','طعام من مدربك');
 const g=x=>`${x} ${L('g','غ')}`;
 function amount(it){
   if(!it.name)return g(it.g);const d=LIB.d[it.name];
@@ -272,13 +272,15 @@ function sheetSwap(){const d=mine('draft',null),e=d.ex[d.at],row=days()[d.di].ma
   sheet(`<h1>${L('Do this instead, today','بديل لهذا اليوم')}</h1><p class="sub">${L('These train the same muscles and fit your plan.','تدرّب العضلات نفسها وتناسب خطتك.')}</p>${list.length?`<ul class="rows">${list.map(([n,r])=>`<li><div><b>${esc(exName(n))}</b><span><bdi>${esc(goal(n,r))}</bdi></span></div>${btn('swapto',L('Choose','اختيار'),{v:JSON.stringify([n,r]),cls:'small'})}</li>`).join('')}</ul>`:`<p>${L('Nothing else fits today. Skip it and come back later.','لا يوجد بديل مناسب اليوم. تجاوزه وعد إليه لاحقاً.')}</p>`}`)}
 function swapTo([name,reps]){const d=mine('draft',null),e=d.ex[d.at],from=e.was||e.name,row=days()[d.di].main.find(m=>refName(m[0])===from);if(!row||!exMeta(name))return;
   const x=makeEx(row,name,reps);if(name!==from)x.was=from;d.ex[d.at]=x;save('draft',d);shut();drawWork()}
+/* A client with lactose intolerance makes the sweets with lactose-free milk and yogurt, and buys whey isolate */
+const milkFree=name=>plan.f?.z&&own(LIB.z,name)?LIB.z[name]:null;
 function sheetFood(name){const f=FOOD_BY_NAME[name],d=LIB.d[name];if(!f)return;let body='';
-  if(d?.bake){const b=d.bake;body=`<p class="sub">${L(b.makes[0],b.makes[1])} ${L(`${b.min} minutes.`,`${b.min} دقيقة.`)}</p><ul class="items">${b.items.map(([en,ar,q,qa])=>`<li>${esc(L(en,ar))}<span>${esc(L(q,qa))}</span></li>`).join('')}<li>${esc(L(b.cup[0],b.cup[1]))}</li></ul><ol class="how">${b.steps.map(s=>`<li>${esc(L(s[0],s[1]))}</li>`).join('')}</ol><p class="sub">${esc(L(b.keep[0],b.keep[1]))}</p>`}
-  else if(d)body=`<p><b>${L('When you order:','عند الطلب:')}</b> ${esc(L(d.ask[0],d.ask[1]))}</p>`;
+  if(d?.bake){const b=d.bake;body=`<p class="sub">${L(b.makes[0],b.makes[1])} ${L(`${b.min} minutes.`,`${b.min} دقيقة.`)}</p><ul class="items">${b.items.map(([en,ar,q,qa],i)=>`<li>${esc(L(...(milkFree(d.items[i][0])?.slice(1)||[en,ar])))}<span>${esc(L(q,qa))}</span></li>`).join('')}<li>${esc(L(b.cup[0],b.cup[1]))}</li></ul><ol class="how">${b.steps.map(s=>`<li>${esc(L(s[0],s[1]))}</li>`).join('')}</ol><p class="sub">${esc(L(b.keep[0],b.keep[1]))}</p>`}
+  else if(d){const tip=Array.isArray(plan.f?.a)&&plan.f.a.find(x=>Array.isArray(x)&&foodAt(x[0])===name);body=`<p><b>${L('When you order:','عند الطلب:')}</b> ${esc(L(...(tip?tip.slice(1).map(String):d.ask)))}</p>`}
   else body=`<ol class="how">${f.how.map(h=>`<li>${esc(L(h[0],h[1]))}</li>`).join('')}</ol>`;
   sheet(`<h1>${esc(foodName(name))}</h1>${body}`)}
 function shopping(){const tot={};const add=(name,q)=>{tot[name]=(tot[name]||0)+buyG(name,q)};
-  for(let d=0;d<7;d++)mealsOn(plan.f.d.length<7?0:d).forEach(m=>m.items.forEach(i=>{if(!i.name)return;const x=LIB.d[i.name];if(!x)return add(i.name,i.g);if(x.items)x.items.forEach(([n,q])=>add(n,q*i.g/(x.g*x.pieces/x.serve)))}));return tot}
+  for(let d=0;d<7;d++)mealsOn(plan.f.d.length<7?0:d).forEach(m=>m.items.forEach(i=>{if(!i.name)return;const x=LIB.d[i.name];if(!x)return add(i.name,i.g);if(x.items)x.items.forEach(([n,q])=>add(milkFree(n)?.[0]||n,q*i.g/(x.g*x.pieces/x.serve)))}));return tot}
 const buy=(name,q)=>{const[n,unit,whites]=buyAmount(name,q);return unit==='egg'?L(`${n} egg${n===1?'':'s'}`,n+' بيضات'):unit==='carton'?L(`${n} L carton (~${whites} whites)`,`علبة ${n} لتر (~${whites} بياض بيضة)`):`${n} ${L(unit,{kg:'كغ',g:'غ',L:'لتر',ml:'مل'}[unit])}`};
 function sheetShop(){const t=shopping(),got=mine('shop',{t:0,g:[]}),on=got.t===plan.at?got.g:[],cats=[['protein',L('Protein','البروتين')],['carb',L('Bread, rice and grains','الخبز والأرز والحبوب')],['fruit',L('Fruit','الفواكه')],['veg',L('Vegetables','الخضار')],['fat',L('Oils, nuts and dairy','الزيوت والمكسرات والألبان')]];
   sheet(`<h1>${L('Shopping list','قائمة التسوق')}</h1><p class="sub">${L('How much to buy for 7 days: fruit and vegetables with peel and stone, rice, pasta and beans dry. Tap what you have.','الكميات للشراء لمدة 7 أيام: الفواكه والخضار مع القشر والنواة، والأرز والمعكرونة والبقول جافة. اضغط على ما اشتريته.')}</p>${cats.map(([c,l])=>{const x=Object.keys(t).filter(n=>FOOD_BY_NAME[n].cat===c).sort((a,b)=>t[b]-t[a]);return x.length?`<h2>${l}</h2><ul class="shop">${x.map(n=>`<li><button type="button" data-a="got" data-v="${esc(n)}" aria-pressed="${on.includes(n)}">${icon('check')}<span>${esc(foodName(n))}</span><b>${buy(n,t[n])}</b></button></li>`).join('')}</ul>`:''}).join('')}`)}
