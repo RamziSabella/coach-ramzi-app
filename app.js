@@ -379,8 +379,9 @@ if(who)usePerson(who);
 draw();
 if(/CRP\d/.test(location.hash))receive(decodeURIComponent(location.hash),{quiet:!!standalone()});
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){const sw=navigator.serviceWorker;
-  /* A newer version has just been saved on this phone: show it now, once per visit, unless the client is busy */
-  if(sw.controller)sw.addEventListener('controllerchange',()=>{try{if(tab!=='today'||!$('#work').hidden||$('#sheet').open||document.activeElement?.matches('input,textarea')||sessionStorage.getItem('cr.new'))return;sessionStorage.setItem('cr.new','1');location.reload()}catch{}});
-  sw.register('sw.js').catch(()=>{});
+  /* A newer version has been saved on this phone: show it now, or when a busy client comes back to the app; once an hour at most */
+  let newer=false,asked=Date.now();const show=()=>{try{if(!newer||tab!=='today'||!$('#work').hidden||$('#sheet').open||document.activeElement?.matches('input,textarea')||Date.now()-(+sessionStorage.getItem('cr.new')||0)<36e5)return;sessionStorage.setItem('cr.new',Date.now());location.reload()}catch{}};
+  if(sw.controller)sw.addEventListener('controllerchange',()=>{newer=true;show()});
+  sw.register('sw.js').then(r=>sw.controller&&r.update()).catch(()=>{}); /* ask at every opening, not only when the browser thinks of it */
   /* An app that stays open for days asks for a newer version too, once an hour at most */
-  let asked=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden||Date.now()-asked<36e5)return;asked=Date.now();sw.getRegistration().then(r=>r?.update()).catch(()=>{})})}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;show();if(Date.now()-asked<36e5)return;asked=Date.now();sw.getRegistration().then(r=>r?.update()).catch(()=>{})})}
